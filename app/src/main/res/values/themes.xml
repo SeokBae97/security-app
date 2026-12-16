@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SecurityAlert" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">#12372A</item>
+        <item name="colorPrimaryVariant">#0B241B</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="android:statusBarColor">#F2F6F4</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

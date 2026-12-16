@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="회사 보안 알림" />
+  <meta name="theme-color" content="#F2F6F4" />
+  <title>회사 보안 알림</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            appBg: '#F2F6F4',
+            forest: '#12372A',
+            mintSoft: '#E3F1EA',
+            mintText: '#12372A',
+            mintAccent: '#1B5E43',
+            mintBright: '#7CE0B5',
+          },
+          boxShadow: {
+            card: '0 2px 12px rgba(18, 55, 42, 0.05)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #F2F6F4;
+      color: #1A1F1C;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    }
+    @keyframes slideUp {
+      from { transform: translate(-50%, 20px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    @keyframes slideDown {
+      from { transform: translate(-50%, -100%); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .animate-slide-up { animation: slideUp 0.25s ease-out forwards; }
+    .animate-slide-down { animation: slideDown 0.3s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen bg-appBg antialiased selection:bg-mintSoft selection:text-forest">
+
+  <div id="inAppBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 w-[92%] max-w-[480px] z-50 bg-white border border-mintSoft rounded-2xl shadow-xl p-4 animate-slide-down">
+    <div class="flex items-start gap-3">
+      <div class="w-9 h-9 rounded-xl bg-forest text-white flex items-center justify-center shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z" />
+        </svg>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between">
+          <p id="bannerTitle" class="text-sm font-bold text-gray-900">회사 보안 알림</p>
+          <span class="text-xs text-gray-400">방금 전</span>
+        </div>
+        <p id="bannerBody" class="text-xs text-gray-600 mt-0.5 leading-relaxed">회사 반경에 도착했습니다. 출근 전 보안수칙을 확인해 주세요.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-[520px] mx-auto min-h-screen px-4 pt-6 pb-12 flex flex-col">
+    <header class="mb-4 px-1 flex items-center justify-between">
+      <h1 class="text-2xl font-bold tracking-tight text-gray-900">회사 보안 알림</h1>
+      <span id="platformBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-mintSoft text-forest">PWA</span>
+    </header>
+
+    <nav class="bg-[#E4ECE8] p-1.5 rounded-full grid grid-cols-2 gap-1 mb-5">
+      <button id="tabBtnHome" onclick="switchTab('home')" class="py-2.5 text-sm font-bold rounded-full transition-all bg-white text-gray-900 shadow-sm">홈</button>
+      <button id="tabBtnSettings" onclick="switchTab('settings')" class="py-2.5 text-sm font-semibold rounded-full transition-all text-gray-600 hover:text-gray-900">설정</button>
+    </nav>
+
+    <main id="viewHome" class="space-y-4 flex-1">
+      <section class="bg-forest text-white rounded-[18px] p-5 shadow-card">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 id="homeStatusTitle" class="text-lg font-bold tracking-tight">도착 알림 대기 중</h2>
+            <p id="homeStatusDesc" class="text-xs text-gray-300 mt-1 leading-relaxed">설정한 시간대에 회사 반경에 들어오면 알려드려요.</p>
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <button onclick="switchTab('settings')" id="homeUserInfoBadge" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 text-gray-100 transition">
+            <span>설정에서 내 정보를 입력해 주세요</span>
+          </button>
+        </div>
+
+        <div id="homeCheckStatusRow" class="mt-3 flex flex-wrap items-center gap-2 min-h-[22px]">
+          <span id="homeCheckTimeText" class="text-xs font-semibold text-mintBright hidden"></span>
+          <span id="homeSheetBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full hidden"></span>
+        </div>
+
+        <button onclick="openSecurityModal()" class="mt-4 w-full py-3.5 rounded-2xl bg-mintSoft hover:bg-[#d5eadf] active:scale-[0.99] transition text-forest font-bold text-sm">보안수칙 확인</button>
+      </section>
+
+      <section class="bg-white rounded-[18px] p-5 shadow-card">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-base font-bold text-gray-900">출퇴근 기록</h3>
+          <span id="commuteTodayDate" class="text-xs font-semibold text-gray-400"></span>
+        </div>
+
+        <div class="mb-4 px-3 py-2 rounded-xl bg-mintSoft/70 border border-mintSoft flex items-center gap-2">
+          <svg class="w-4 h-4 text-mintAccent shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+          </svg>
+          <p class="text-[11px] font-semibold text-forest leading-snug">출퇴근·보안확인 기록은 기기에 누적되지 않으며, 연동된 구글 시트에 최근 6개월치 자동 저장됩니다.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="flex flex-col">
+            <button id="btnCheckIn" onclick="handleCommuteClick('출근')" class="w-full py-4 px-3 rounded-2xl bg-mintSoft hover:bg-[#d5eadf] active:scale-[0.98] transition text-forest font-bold text-base flex items-center justify-center gap-1.5">
+              <span>출근</span>
+            </button>
+            <div id="statusCheckIn" class="mt-2 text-center text-xs font-semibold text-gray-400">출근 미등록</div>
+          </div>
+
+          <div class="flex flex-col">
+            <button id="btnCheckOut" onclick="handleCommuteClick('퇴근')" class="w-full py-4 px-3 rounded-2xl bg-appBg hover:bg-[#e5ece8] active:scale-[0.98] transition text-gray-800 font-bold text-base flex items-center justify-center gap-1.5 border border-gray-200/80">
+              <span>퇴근</span>
+            </button>
+            <div id="statusCheckOut" class="mt-2 text-center text-xs font-semibold text-gray-400">퇴근 미등록</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-[18px] p-5 shadow-card">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-base font-bold text-gray-900">구글 시트 기록 조회</h3>
+            <p class="text-[11px] text-gray-400 mt-0.5">내 최근 일자별 출근 · 보안확인 · 퇴근 내역</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 mb-3.5">
+          <button id="btnFetchSheetRecords" onclick="fetchSheetRecords()" class="py-2.5 px-3 rounded-xl bg-mintSoft hover:bg-[#d5eadf] active:scale-[0.99] text-forest font-bold text-xs transition flex items-center justify-center gap-1.5">
+            <span>시트 기록 불러오기</span>
+          </button>
+          <button onclick="openLinkedSheet()" class="py-2.5 px-3 rounded-xl bg-appBg hover:bg-[#e5ece8] active:scale-[0.99] text-gray-700 font-bold text-xs transition flex items-center justify-center gap-1.5">
+            <span>연동 시트 열기</span>
+          </button>
+        </div>
+
+        <div id="sheetRecordsList" class="space-y-2">
+          <p class="text-xs text-gray-400 py-3 text-center bg-appBg rounded-xl">'시트 기록 불러오기'를 눌러 구글 시트에 저장된 내 기록을 확인하세요.</p>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-[18px] p-5 shadow-card">
+        <h3 class="text-base font-bold text-gray-900 mb-4">내 출근 설정</h3>
+        <div class="space-y-3.5 text-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 font-medium">출근 예정</span>
+            <span id="summaryWorkTime" class="font-semibold text-gray-800">09:00</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 font-medium">알림 시간대</span>
+            <span id="summaryAlertRange" class="font-semibold text-gray-800">08:00~09:30</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gray-600 font-medium">회사 위치</span>
+            <span id="summaryLocation" class="font-semibold text-gray-800">반경 150m</span>
+          </div>
+        </div>
+        <button onclick="switchTab('settings')" class="mt-5 w-full py-3.5 rounded-2xl bg-mintSoft hover:bg-[#d5eadf] active:scale-[0.99] transition text-forest font-bold text-sm">설정 열기</button>
+      </section>
+
+      <section class="bg-white rounded-[18px] p-5 shadow-card">
+        <h3 class="text-base font-bold text-gray-900 mb-3.5">오늘 알림</h3>
+        <button id="btnToggleTodayRest" onclick="toggleTodayHoliday()" class="w-full py-3.5 rounded-2xl bg-mintSoft hover:bg-[#d5eadf] active:scale-[0.99] transition text-forest font-bold text-sm">오늘 하루 쉬기</button>
+      </section>
+    </main>
+
+    <main id="viewSettings" class="space-y-4 flex-1 hidden">
+      <section class="bg-white rounded-[18px] p-5 shadow-card">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold text-gray-900">내 정보 설정</h3>
+          <span id="infoSavedBadge" class="text-[11px] font-semibold text-mintAccent opacity-0 transition-opacity duration-300">저장됨</span>
+        </div>
+
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="inputUserGroup" class="block text-xs font-semibold text-gray-600 mb-1">그룹</label>
+              <input id="inputUserGroup" type="text" placeholder="예: 품질관리그룹" oninput="handleProfileChange()" class="w-full px-3 py-2.5 text-sm bg-appBg border border-gray-200 rounded-xl focus:outline-none focus:border-forest focus:bg-white transition" />
+            </div>
+            <div>
+              <label for="inputUserTeam" class="block text-xs font-semibold text-gray-600 mb-1">팀</label>
+              <input id="inputUserTeam" type="text" placeholder="예: SQA팀" oninput="handleProfileChange()" class="w-full px-3 py-2.5 text-sm bg-appBg border border-gray-200 rounded-xl focus:outline-none focus:border-forest focus:bg-white transition" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="inputUserPart" class="block text-xs font-semibold text-gray-600 mb-1">파트</label>
+              <input id="inputUserPart" type="text" placeholder="예: 모바일파트" oninput="handleProfileChange()" class="w-full px-3 py-2.5 text-sm bg-appBg border border-gray-200 rounded-xl focus:outline-none focus:border-forest focus:bg-white transition" />
+            </div>
+            <div>
+              <label for="inputUserName" class="block text-xs font-semibold text-gray-600 mb-1">이름 <span class="text-red-500">*</span></label>
+              <input id="inputUserName" type="text" placeholder="예: 홍길동" oninput="handleProfileChange()" class="w-full px-3 py-2.5 text-sm bg-appBg border border-gray-200 rounded-xl focus:outline-none focus:border-forest focus:bg-white transition" />
+            </div>
+          </div>
+
+          <div class="pt-1 flex items-center justify-between gap-2">
+            <p class="text-[11px] text-gray-400 leading-snug">최초 1회만 입력하면 기기에 자동 저장됩니다.</p>
+            <button onclick="copyPersonalLink()" class="shrink-0 text-[11px] font-bold text-forest bg-mintSoft hover:bg-[#d5eadf] px-3 py-1.5 rounded-xl transition">내 정보 링크 복사</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-[18px] p-5 shadow-card">
+        <div class="flex items-center justify-between mb-3.5">
+          <h3 class="text-base font-bold text-gray-900">구글 시트 연동</h3>
+          <span id="urlLockBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">잠금됨</span>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label for="inputGoogleSheetUrl" class="block text-xs font-semibold text-gray-600 mb-1">구글 시트 URL (고정)</label>
+            <input id="inputGoogleSheetUrl" type="url" readonly disabled class="w-full px-3 py-2.5 text-xs bg-gray-100 text-gray-500 border border-gray-200 rounded-xl focus:outline-none transition disabled:opacity-80 disabled:cursor-not-allowed" />
+          </div>
+
+          <div>
+            <label for="inputAppsScriptUrl" class="block text-xs font-semibold text-gray-600 mb-1">Apps Script 웹 앱 URL (고정)</label>
+            <input id="inputAppsScriptUrl" type="url" readonly disabled class="w-full px-3 py-2.5 text-xs bg-gray-100 text-gray-500 border border-gray-200 rounded-xl focus:outline-none transition disabled:opacity-80 disabled:cursor-not-allowed" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="btnUnlockUrls" onclick="openPasswordModal()" class="py-2.5 px-3 rounded-xl bg-appBg hover:bg-[#e5ece8] text-gray-700 font-bold text-xs transition">URL 수정 (비밀번호)</button>
+            <button id="btnSaveAndLockUrls" onclick="saveAndLockUrls()" class="hidden py-2.5 px-3 rounded-xl bg-forest hover:bg-[#194838] text-white font-bold text-xs transition">저장 및 잠금</button>
+            <button onclick="testSheetConnection()" class="py-2.5 px-3 rounded-xl bg-mintSoft hover:bg-[#d5eadf] text-forest font-bold text-xs transition">연동 테스트</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-[18px] p-5 shadow-card">
+        <h3 class="text-base font-bold text-gray-900 mb-4">출근 설정</h3>
+        <div class="space-y-4 text-sm">
+          <div class="flex items-center justify-between gap-2">
+            <label for="inputWorkTime" class="text-gray-800 font-medium">출근 예정 시각</label>
+            <input id="inputWorkTime" type="time" value="09:00" onchange="handleSettingChange()" class="text-right font-semibold text-forest bg-appBg px-3 py-1.5 rounded-xl border border-transparent focus:border-forest focus:outline-none" />
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span class="text-gray-800 font-medium">알림 시간대</span>
+            <div class="flex items-center gap-1.5 justify-end">
+              <input id="inputAlertStart" type="time" value="08:00" onchange="handleSettingChange()" class="font-medium text-gray-700 bg-appBg px-2.5 py-1.5 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-forest" />
+              <span class="text-gray-400">~</span>
+              <input id="inputAlertEnd" type="time" value="09:30" onchange="handleSettingChange()" class="font-medium text-gray-700 bg-appBg px-2.5 py-1.5 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-forest" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <label for="selectAlertDays" class="text-gray-800 font-medium">알림 요일</label>
+            <select id="selectAlertDays" onchange="handleSettingChange()" class="font-semibold text-forest bg-appBg px-3 py-1.5 rounded-xl focus:outline-none focus:ring-1 focus:ring-forest">
+              <option value="평일">평일</option>
+              <option value="매일">매일</option>
+            </select>
+          </div>
+
+          <div class="pt-2 border-t border-gray-100">
+            <div class="flex items-center justify-between">
+              <span class="text-gray-800 font-medium">회사 위치</span>
+              <button onclick="registerCompanyLocation()" id="settingLocStatus" class="font-semibold text-gray-400 hover:underline">미등록</button>
+            </div>
+            <div id="settingLocDetail" class="text-xs text-gray-500 mt-1 hidden"></div>
+            <div class="grid grid-cols-2 gap-2 mt-2.5">
+              <button onclick="registerCompanyLocation()" class="py-2.5 px-3 rounded-xl bg-mintSoft hover:bg-[#d5eadf] text-forest font-bold text-xs transition">현재 위치로 등록</button>
+              <button onclick="checkCurrentDistance()" class="py-2.5 px-3 rounded-xl bg-appBg hover:bg-[#e5ece8] text-gray-700 font-semibold text-xs transition">현재 거리 확인</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-gray-100">
+            <label for="selectRadius" class="text-gray-800 font-medium">알림 반경</label>
+            <select id="selectRadius" onchange="handleSettingChange()" class="font-semibold text-forest bg-appBg px-3 py-1.5 rounded-xl focus:outline-none focus:ring-1 focus:ring-forest">
+              <option value="100">100m</option>
+              <option value="150" selected>150m</option>
+              <option value="200">200m</option>
+              <option value="300">300m</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-[18px] p-5 shadow-card">
+        <h3 class="text-base font-bold text-gray-900 mb-4">알림과 권한</h3>
+        <div class="space-y-4 text-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-gray-800 font-medium">도착 알림 사용</span>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input id="toggleAlertEnabled" type="checkbox" class="sr-only peer" checked onchange="handleSettingChange()" />
+              <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-mintAccent"></div>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-gray-800 font-medium">백그라운드 위치</span>
+            <button id="btnBgLocPerm" onclick="requestLocationPermission()" class="font-semibold text-mintAccent hover:underline text-xs">웹앱 실행 시 확인</button>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-gray-800 font-medium">알림 권한</span>
+            <button id="btnNotiPerm" onclick="requestNotificationPermission()" class="font-semibold text-mintAccent hover:underline">권한 요청</button>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-gray-800 font-medium">테스트 알림 받기</span>
+            <button onclick="sendTestNotification()" class="font-bold text-forest px-3 py-1 rounded-lg bg-mintSoft hover:bg-[#d5eadf] transition">실행</button>
+          </div>
+        </div>
+        <p class="text-[11px] text-gray-500 mt-4 leading-relaxed">내 정보와 출근 설정만 기기에 저장되며, 출퇴근·보안확인 기록은 연동된 구글 시트에 최근 6개월간 안전하게 보관돼요.</p>
+      </section>
+
+      <section class="bg-white rounded-[18px] p-5 shadow-card">
+        <h3 class="text-base font-bold text-gray-900 mb-3.5">쉬는 날</h3>
+        <div id="holidayList" class="space-y-2.5 mb-4"></div>
+        <div class="flex items-center gap-2">
+          <input id="inputHolidayDate" type="date" class="flex-1 px-3 py-2.5 text-sm bg-appBg border border-gray-200 rounded-xl focus:outline-none focus:border-forest" />
+          <button onclick="addHoliday()" class="px-4 py-2.5 rounded-xl bg-mintSoft hover:bg-[#d5eadf] text-forest font-bold text-sm transition shrink-0">쉬는 날 추가</button>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-[18px] p-5 shadow-card">
+        <h3 class="text-base font-bold text-gray-900 mb-4">보고</h3>
+        <div class="space-y-4 text-sm">
+          <div>
+            <label for="inputReportText" class="block text-gray-800 font-medium mb-1.5">보고 문구</label>
+            <input id="inputReportText" type="text" value="보안 이상 없습니다." oninput="handleSettingChange()" class="w-full px-3.5 py-2.5 text-sm font-semibold text-forest bg-appBg border border-gray-200 rounded-xl focus:outline-none focus:border-forest focus:bg-white transition" />
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-gray-800 font-medium">보고 문구 공유</span>
+            <button onclick="shareReportText()" class="font-bold text-forest px-3.5 py-1.5 rounded-lg bg-mintSoft hover:bg-[#d5eadf] transition">열기</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="securityModal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/50 px-5 backdrop-blur-[1px]">
+    <div class="bg-white w-full max-w-[380px] rounded-2xl p-6 shadow-2xl">
+      <h3 class="text-lg font-bold text-gray-900 mb-4">출근 전 보안수칙 확인</h3>
+      <ul class="space-y-3 text-sm text-gray-700 leading-relaxed mb-6">
+        <li class="flex items-start gap-2"><span class="text-forest font-bold">•</span><span>스피드게이트 통과 전에 휴대폰 보안 스티커를 확인해 주세요.</span></li>
+        <li class="flex items-start gap-2"><span class="text-forest font-bold">•</span><span>보안구역의 촬영 및 자료 반출 수칙을 지켜 주세요.</span></li>
+        <li class="flex items-start gap-2"><span class="text-forest font-bold">•</span><span>이상이 있으면 보안담당자에게 알려 주세요.</span></li>
+      </ul>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeSecurityModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">닫기</button>
+        <button id="btnConfirmSecurity" onclick="confirmSecurityCheck()" class="px-5 py-2 rounded-xl text-sm font-bold text-forest bg-mintSoft hover:bg-[#d5eadf] transition">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="commuteConfirmModal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/50 px-5 backdrop-blur-[1px]">
+    <div class="bg-white w-full max-w-[360px] rounded-2xl p-6 shadow-2xl">
+      <h3 id="commuteModalTitle" class="text-base font-bold text-gray-900 mb-2">이미 기록이 있습니다</h3>
+      <p id="commuteModalDesc" class="text-sm text-gray-600 leading-relaxed mb-6">오늘 이미 기록된 시각이 있습니다. 현재 시각으로 다시 기록할까요?</p>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeCommuteConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">취소</button>
+        <button onclick="proceedPendingCommute()" class="px-5 py-2 rounded-xl text-sm font-bold text-forest bg-mintSoft hover:bg-[#d5eadf] transition">갱신하기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="passwordModal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/50 px-5 backdrop-blur-[1px]">
+    <div class="bg-white w-full max-w-[340px] rounded-2xl p-6 shadow-2xl">
+      <h3 class="text-base font-bold text-gray-900 mb-1.5">URL 수정 비밀번호 확인</h3>
+      <p class="text-xs text-gray-500 mb-4">관리자 비밀번호를 입력하면 구글 시트 및 웹 앱 URL을 수정할 수 있습니다.</p>
+      <input id="inputAdminPassword" type="password" inputmode="numeric" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter') verifyAdminPassword()" class="w-full px-3.5 py-2.5 text-sm bg-appBg border border-gray-200 rounded-xl focus:outline-none focus:border-forest focus:bg-white transition" />
+      <p id="passwordErrorText" class="hidden text-xs font-semibold text-red-500 mt-2">비밀번호가 일치하지 않습니다.</p>
+      <div class="flex items-center justify-end gap-2 mt-5">
+        <button onclick="closePasswordModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">취소</button>
+        <button onclick="verifyAdminPassword()" class="px-5 py-2 rounded-xl text-sm font-bold text-forest bg-mintSoft hover:bg-[#d5eadf] transition">잠금 해제</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-[440px] z-50 bg-gray-900/95 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-lg text-center animate-slide-up"></div>
+
+  <script>
+    const SETTINGS_STORAGE_KEY = 'company_security_alert_settings_v4';
+    const DEFAULT_GOOGLE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1VOXQ_kazWpSabdF8vnNkyXvyJ8MgXfVCWRVbgR-jvvU/edit?usp=drivesdk';
+    const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwBlcHeZCGWe7fizhx6t41KB4CitdhmUHCtoaVS8-C5mgfQNmmkPPOrQHnxyZYUIlzA/exec';
+    const ADMIN_PASSWORD = '1998';
+
+    const defaultSettings = {
+      userGroup: '',
+      userTeam: '',
+      userPart: '',
+      userName: '',
+      googleSheetUrl: DEFAULT_GOOGLE_SHEET_URL,
+      appsScriptUrl: DEFAULT_APPS_SCRIPT_URL,
+      workTime: '09:00',
+      alertStart: '08:00',
+      alertEnd: '09:30',
+      alertDays: '평일',
+      companyLat: null,
+      companyLng: null,
+      radius: 150,
+      alertEnabled: true,
+      holidays: ['2026-12-25'],
+      reportText: '보안 이상 없습니다.',
+      lastDistance: null
+    };
+
+    let sessionToday = { date: getTodayStr(), checkIn: null, checkOut: null, securityTime: null, securitySynced: false };
+    let settings = loadSettings();
+    let sheetRecords = [];
+    let isUrlUnlocked = false;
+    let pendingCommuteType = null;
+    let toastTimer = null;
+    let bannerTimer = null;
+    let savedBadgeTimer = null;
+
+    function readProfileCookie() {
+      try {
+        const match = document.cookie.match(/(?:^|; )sec_alert_profile=([^;]*)/);
+        if (match && match[1]) return JSON.parse(decodeURIComponent(match[1]));
+      } catch (e) {}
+      return null;
+    }
+
+    function writeProfileCookie(s) {
+      try {
+        const profile = { userGroup: s.userGroup || '', userTeam: s.userTeam || '', userPart: s.userPart || '', userName: s.userName || '' };
+        document.cookie = 'sec_alert_profile=' + encodeURIComponent(JSON.stringify(profile)) + '; max-age=' + (60 * 60 * 24 * 365) + '; path=/; SameSite=Lax';
+      } catch (e) {}
+    }
+
+    function loadSettings() {
+      let merged = Object.assign({}, defaultSettings);
+      try {
+        const keys = [SETTINGS_STORAGE_KEY, 'company_security_alert_settings_v3', 'company_security_alert_settings_v2', 'company_security_alert_settings_v1'];
+        for (const k of keys) {
+          const saved = localStorage.getItem(k);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            merged = Object.assign({}, merged, parsed, {
+              googleSheetUrl: (parsed.googleSheetUrl && parsed.googleSheetUrl.trim()) || DEFAULT_GOOGLE_SHEET_URL,
+              appsScriptUrl: (parsed.appsScriptUrl && parsed.appsScriptUrl.trim()) || DEFAULT_APPS_SCRIPT_URL
+            });
+            break;
+          }
+        }
+      } catch (e) {}
+
+      if (!merged.userName) {
+        const cookieProfile = readProfileCookie();
+        if (cookieProfile) {
+          merged.userGroup = merged.userGroup || cookieProfile.userGroup || '';
+          merged.userTeam = merged.userTeam || cookieProfile.userTeam || '';
+          merged.userPart = merged.userPart || cookieProfile.userPart || '';
+          merged.userName = merged.userName || cookieProfile.userName || '';
+        }
+      }
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const pGroup = params.get('group');
+        const pTeam = params.get('team');
+        const pPart = params.get('part');
+        const pName = params.get('name');
+        if (pGroup || pTeam || pPart || pName) {
+          if (pGroup !== null) merged.userGroup = pGroup;
+          if (pTeam !== null) merged.userTeam = pTeam;
+          if (pPart !== null) merged.userPart = pPart;
+          if (pName !== null) merged.userName = pName;
+          localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(merged));
+          writeProfileCookie(merged);
+        }
+      } catch (e) {}
+      return merged;
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+        writeProfileCookie(settings);
+        if (window.AndroidNative && typeof window.AndroidNative.syncSettings === 'function') {
+          window.AndroidNative.syncSettings(JSON.stringify(settings));
+        }
+      } catch (e) {}
+    }
+
+    function copyPersonalLink() {
+      if (!settings.userName.trim()) { showToast('먼저 이름을 입력해 주세요.'); return; }
+      const baseUrl = window.location.origin + window.location.pathname;
+      const params = new URLSearchParams({
+        group: settings.userGroup.trim(),
+        team: settings.userTeam.trim(),
+        part: settings.userPart.trim(),
+        name: settings.userName.trim()
+      });
+      fallbackCopyText(baseUrl + '?' + params.toString(), '내 정보가 포함된 전용 링크가 복사되었습니다.');
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function getCurrentTimeStr() {
+      const d = new Date();
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+
+    function ensureSessionDate() {
+      const today = getTodayStr();
+      if (sessionToday.date !== today) {
+        sessionToday = { date: today, checkIn: null, checkOut: null, securityTime: null, securitySynced: false };
+      }
+    }
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (deg) => deg * (Math.PI / 180);
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function switchTab(tabName) {
+      const viewHome = document.getElementById('viewHome');
+      const viewSettings = document.getElementById('viewSettings');
+      const btnHome = document.getElementById('tabBtnHome');
+      const btnSettings = document.getElementById('tabBtnSettings');
+      if (tabName === 'home') {
+        viewHome.classList.remove('hidden'); viewSettings.classList.add('hidden');
+        btnHome.className = 'py-2.5 text-sm font-bold rounded-full transition-all bg-white text-gray-900 shadow-sm';
+        btnSettings.className = 'py-2.5 text-sm font-semibold rounded-full transition-all text-gray-600 hover:text-gray-900';
+      } else {
+        viewHome.classList.add('hidden'); viewSettings.classList.remove('hidden');
+        btnSettings.className = 'py-2.5 text-sm font-bold rounded-full transition-all bg-white text-gray-900 shadow-sm';
+        btnHome.className = 'py-2.5 text-sm font-semibold rounded-full transition-all text-gray-600 hover:text-gray-900';
+      }
+      renderUI();
+    }
+
+    function renderUI() {
+      ensureSessionDate();
+      const today = getTodayStr();
+      const isHolidayToday = settings.holidays.includes(today);
+      document.getElementById('platformBadge').textContent = window.AndroidNative ? 'Android App' : 'PWA';
+
+      const titleEl = document.getElementById('homeStatusTitle');
+      const descEl = document.getElementById('homeStatusDesc');
+      if (isHolidayToday) {
+        titleEl.textContent = '오늘 하루 쉬는 중';
+        descEl.textContent = '오늘 하루 도착 알림이 울리지 않습니다.';
+      } else if (!settings.alertEnabled) {
+        titleEl.textContent = '도착 알림 꺼짐';
+        descEl.textContent = '설정에서 도착 알림을 켜면 출근 시 알려드려요.';
+      } else {
+        titleEl.textContent = '도착 알림 대기 중';
+        descEl.textContent = '설정한 시간대에 회사 반경에 들어오면 알려드려요.';
+      }
+
+      const badgeEl = document.getElementById('homeUserInfoBadge');
+      const profileParts = [settings.userGroup.trim(), settings.userTeam.trim(), settings.userPart.trim(), settings.userName.trim()].filter(Boolean);
+      if (profileParts.length > 0) {
+        badgeEl.textContent = profileParts.join(' · ');
+        badgeEl.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/20 text-mintBright transition';
+      } else {
+        badgeEl.textContent = '설정에서 내 정보를 입력해 주세요';
+        badgeEl.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 text-gray-200 transition';
+      }
+
+      const checkTimeEl = document.getElementById('homeCheckTimeText');
+      const sheetBadgeEl = document.getElementById('homeSheetBadge');
+      if (sessionToday.securityTime) {
+        checkTimeEl.textContent = '오늘 확인 완료 ' + sessionToday.securityTime;
+        checkTimeEl.classList.remove('hidden');
+        sheetBadgeEl.classList.remove('hidden');
+        if (sessionToday.securitySynced) {
+          sheetBadgeEl.textContent = '구글 시트 전송됨';
+          sheetBadgeEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-mintBright/20 text-mintBright';
+        } else {
+          sheetBadgeEl.textContent = '시트 URL 미연결';
+          sheetBadgeEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/15 text-gray-200';
+        }
+      } else {
+        checkTimeEl.classList.add('hidden');
+        sheetBadgeEl.classList.add('hidden');
+      }
+
+      document.getElementById('commuteTodayDate').textContent = today;
+      const statusInEl = document.getElementById('statusCheckIn');
+      const statusOutEl = document.getElementById('statusCheckOut');
+      const btnInEl = document.getElementById('btnCheckIn');
+      const btnOutEl = document.getElementById('btnCheckOut');
+
+      if (sessionToday.checkIn) {
+        statusInEl.textContent = '출근 완료 ' + sessionToday.checkIn;
+        statusInEl.className = 'mt-2 text-center text-xs font-bold text-mintAccent';
+        btnInEl.className = 'w-full py-4 px-3 rounded-2xl bg-forest hover:bg-[#194838] active:scale-[0.98] transition text-white font-bold text-base flex items-center justify-center gap-1.5';
+      } else {
+        statusInEl.textContent = '출근 미등록';
+        statusInEl.className = 'mt-2 text-center text-xs font-semibold text-gray-400';
+        btnInEl.className = 'w-full py-4 px-3 rounded-2xl bg-mintSoft hover:bg-[#d5eadf] active:scale-[0.98] transition text-forest font-bold text-base flex items-center justify-center gap-1.5';
+      }
+
+      if (sessionToday.checkOut) {
+        statusOutEl.textContent = '퇴근 완료 ' + sessionToday.checkOut;
+        statusOutEl.className = 'mt-2 text-center text-xs font-bold text-mintAccent';
+        btnOutEl.className = 'w-full py-4 px-3 rounded-2xl bg-forest hover:bg-[#194838] active:scale-[0.98] transition text-white font-bold text-base flex items-center justify-center gap-1.5';
+      } else {
+        statusOutEl.textContent = '퇴근 미등록';
+        statusOutEl.className = 'mt-2 text-center text-xs font-semibold text-gray-400';
+        btnOutEl.className = 'w-full py-4 px-3 rounded-2xl bg-appBg hover:bg-[#e5ece8] active:scale-[0.98] transition text-gray-800 font-bold text-base flex items-center justify-center gap-1.5 border border-gray-200/80';
+      }
+
+      document.getElementById('summaryWorkTime').textContent = settings.workTime;
+      document.getElementById('summaryAlertRange').textContent = settings.alertStart + '~' + settings.alertEnd;
+      const locRegistered = settings.companyLat !== null && settings.companyLng !== null;
+      const distText = settings.lastDistance !== null ? ' · 현재 ' + settings.lastDistance + 'm' : '';
+      document.getElementById('summaryLocation').textContent = locRegistered ? ('반경 ' + settings.radius + 'm' + distText) : ('반경 ' + settings.radius + 'm');
+
+      const btnRest = document.getElementById('btnToggleTodayRest');
+      if (isHolidayToday) {
+        btnRest.textContent = '오늘 하루 쉬기 해제';
+        btnRest.className = 'w-full py-3.5 rounded-2xl bg-forest text-white font-bold text-sm transition';
+      } else {
+        btnRest.textContent = '오늘 하루 쉬기';
+        btnRest.className = 'w-full py-3.5 rounded-2xl bg-mintSoft hover:bg-[#d5eadf] text-forest font-bold text-sm transition';
+      }
+
+      document.getElementById('inputUserGroup').value = settings.userGroup;
+      document.getElementById('inputUserTeam').value = settings.userTeam;
+      document.getElementById('inputUserPart').value = settings.userPart;
+      document.getElementById('inputUserName').value = settings.userName;
+      if (!isUrlUnlocked) {
+        document.getElementById('inputGoogleSheetUrl').value = settings.googleSheetUrl;
+        document.getElementById('inputAppsScriptUrl').value = settings.appsScriptUrl;
+      }
+      document.getElementById('inputWorkTime').value = settings.workTime;
+      document.getElementById('inputAlertStart').value = settings.alertStart;
+      document.getElementById('inputAlertEnd').value = settings.alertEnd;
+      document.getElementById('selectAlertDays').value = settings.alertDays;
+      document.getElementById('selectRadius').value = String(settings.radius);
+      document.getElementById('toggleAlertEnabled').checked = settings.alertEnabled;
+      document.getElementById('inputReportText').value = settings.reportText;
+
+      const locStatusEl = document.getElementById('settingLocStatus');
+      const locDetailEl = document.getElementById('settingLocDetail');
+      if (locRegistered) {
+        locStatusEl.textContent = '등록됨';
+        locStatusEl.className = 'font-semibold text-mintAccent hover:underline';
+        locDetailEl.classList.remove('hidden');
+        locDetailEl.textContent = '위도 ' + settings.companyLat.toFixed(5) + ', 경도 ' + settings.companyLng.toFixed(5) + (settings.lastDistance !== null ? ' (현재 거리: ' + settings.lastDistance + 'm)' : '');
+      } else {
+        locStatusEl.textContent = '미등록';
+        locStatusEl.className = 'font-semibold text-gray-400 hover:underline';
+        locDetailEl.classList.add('hidden');
+      }
+
+      renderHolidays();
+      updatePermissionStatuses();
+      applyUrlLockUI();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderSheetRecordsList() {
+      const container = document.getElementById('sheetRecordsList');
+      if (!sheetRecords || sheetRecords.length === 0) {
+        container.innerHTML = '<p class="text-xs text-gray-400 py-3 text-center bg-appBg rounded-xl">조회된 기록이 없습니다.</p>';
+        return;
+      }
+      let html = '<div class="grid grid-cols-4 text-[11px] font-bold text-gray-400 px-3 pb-1"><span>날짜</span><span class="text-center">출근</span><span class="text-center">보안확인</span><span class="text-right">퇴근</span></div>';
+      sheetRecords.forEach(row => {
+        html += '<div class="grid grid-cols-4 items-center px-3 py-2.5 rounded-xl bg-appBg text-xs">' +
+          '<span class="font-semibold text-gray-700">' + escapeHtml(row.date || '-') + '</span>' +
+          '<span class="text-center font-bold ' + (row.checkIn ? 'text-forest' : 'text-gray-300') + '">' + escapeHtml(row.checkIn || '-') + '</span>' +
+          '<span class="text-center font-bold ' + (row.securityTime ? 'text-mintAccent' : 'text-gray-300') + '">' + escapeHtml(row.securityTime || '-') + '</span>' +
+          '<span class="text-right font-bold ' + (row.checkOut ? 'text-forest' : 'text-gray-300') + '">' + escapeHtml(row.checkOut || '-') + '</span>' +
+          '</div>';
+      });
+      container.innerHTML = html;
+    }
+
+    function renderHolidays() {
+      const listEl = document.getElementById('holidayList');
+      if (!settings.holidays.length) {
+        listEl.innerHTML = '<p class="text-xs text-gray-400 py-1">등록된 쉬는 날이 없습니다.</p>';
+        return;
+      }
+      const sorted = [...settings.holidays].sort();
+      listEl.innerHTML = sorted.map(date =>
+        '<div class="flex items-center justify-between py-1.5 border-b border-gray-50 last:border-0">' +
+        '<span class="text-sm font-medium text-gray-800">' + date + '</span>' +
+        '<button onclick="removeHoliday(\'' + date + '\')" class="text-sm font-semibold text-mintAccent hover:text-red-500 transition">삭제</button>' +
+        '</div>'
+      ).join('');
+    }
+
+    function applyUrlLockUI() {
+      const inputSheet = document.getElementById('inputGoogleSheetUrl');
+      const inputScript = document.getElementById('inputAppsScriptUrl');
+      const btnUnlock = document.getElementById('btnUnlockUrls');
+      const btnSaveLock = document.getElementById('btnSaveAndLockUrls');
+      const lockBadge = document.getElementById('urlLockBadge');
+
+      if (isUrlUnlocked) {
+        inputSheet.readOnly = false; inputSheet.disabled = false;
+        inputScript.readOnly = false; inputScript.disabled = false;
+        inputSheet.className = 'w-full px-3 py-2.5 text-xs bg-white text-gray-900 border border-forest rounded-xl focus:outline-none transition';
+        inputScript.className = 'w-full px-3 py-2.5 text-xs bg-white text-gray-900 border border-forest rounded-xl focus:outline-none transition';
+        btnUnlock.classList.add('hidden'); btnSaveLock.classList.remove('hidden');
+        lockBadge.textContent = '수정 가능';
+        lockBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-mintSoft text-forest';
+      } else {
+        inputSheet.readOnly = true; inputSheet.disabled = true;
+        inputScript.readOnly = true; inputScript.disabled = true;
+        inputSheet.className = 'w-full px-3 py-2.5 text-xs bg-gray-100 text-gray-500 border border-gray-200 rounded-xl focus:outline-none transition disabled:opacity-80 disabled:cursor-not-allowed';
+        inputScript.className = 'w-full px-3 py-2.5 text-xs bg-gray-100 text-gray-500 border border-gray-200 rounded-xl focus:outline-none transition disabled:opacity-80 disabled:cursor-not-allowed';
+        btnUnlock.classList.remove('hidden'); btnSaveLock.classList.add('hidden');
+        lockBadge.textContent = '잠금됨';
+        lockBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-500';
+      }
+    }
+
+    function openPasswordModal() {
+      const input = document.getElementById('inputAdminPassword');
+      input.value = '';
+      document.getElementById('passwordErrorText').classList.add('hidden');
+      document.getElementById('passwordModal').classList.remove('hidden');
+      setTimeout(() => input.focus(), 100);
+    }
+
+    function closePasswordModal() { document.getElementById('passwordModal').classList.add('hidden'); }
+
+    function verifyAdminPassword() {
+      if (document.getElementById('inputAdminPassword').value.trim() === ADMIN_PASSWORD) {
+        isUrlUnlocked = true; closePasswordModal(); applyUrlLockUI();
+        showToast('잠금이 해제되었습니다. URL 수정 후 [저장 및 잠금]을 눌러주세요.');
+      } else {
+        document.getElementById('passwordErrorText').classList.remove('hidden');
+      }
+    }
+
+    function saveAndLockUrls() {
+      settings.googleSheetUrl = document.getElementById('inputGoogleSheetUrl').value.trim() || DEFAULT_GOOGLE_SHEET_URL;
+      settings.appsScriptUrl = document.getElementById('inputAppsScriptUrl').value.trim() || DEFAULT_APPS_SCRIPT_URL;
+      saveSettings();
+      isUrlUnlocked = false;
+      applyUrlLockUI();
+      showToast('URL이 저장되고 다시 잠금 처리되었습니다.');
+    }
+
+    function openLinkedSheet() {
+      const url = settings.googleSheetUrl || DEFAULT_GOOGLE_SHEET_URL;
+      if (window.AndroidNative && typeof window.AndroidNative.openExternalUrl === 'function') {
+        window.AndroidNative.openExternalUrl(url);
+      } else {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function handleProfileChange() {
+      settings.userGroup = document.getElementById('inputUserGroup').value;
+      settings.userTeam = document.getElementById('inputUserTeam').value;
+      settings.userPart = document.getElementById('inputUserPart').value;
+      settings.userName = document.getElementById('inputUserName').value;
+      saveSettings();
+      const badge = document.getElementById('infoSavedBadge');
+      badge.classList.remove('opacity-0');
+      clearTimeout(savedBadgeTimer);
+      savedBadgeTimer = setTimeout(() => badge.classList.add('opacity-0'), 1500);
+    }
+
+    function handleSettingChange() {
+      settings.workTime = document.getElementById('inputWorkTime').value || '09:00';
+      settings.alertStart = document.getElementById('inputAlertStart').value || '08:00';
+      settings.alertEnd = document.getElementById('inputAlertEnd').value || '09:30';
+      settings.alertDays = document.getElementById('selectAlertDays').value;
+      settings.radius = Number(document.getElementById('selectRadius').value) || 150;
+      settings.alertEnabled = document.getElementById('toggleAlertEnabled').checked;
+      settings.reportText = document.getElementById('inputReportText').value;
+      saveSettings();
+    }
+
+    async function sendToGoogleSheet(payload) {
+      const url = settings.appsScriptUrl.trim();
+      if (!url || !url.startsWith('http')) throw new Error('Apps Script URL이 설정되지 않았습니다.');
+      if (window.AndroidNative && typeof window.AndroidNative.postToGoogleSheet === 'function') {
+        window.AndroidNative.postToGoogleSheet(url, JSON.stringify(payload));
+        return;
+      }
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+    }
+
+    async function fetchSheetRecords() {
+      const url = settings.appsScriptUrl.trim();
+      if (!url || !url.startsWith('http')) { showToast('Apps Script 웹 앱 URL을 먼저 입력해 주세요.'); return; }
+      if (!settings.userName.trim()) { showToast('먼저 설정에서 내 정보(이름)를 입력해 주세요.'); switchTab('settings'); return; }
+
+      const btn = document.getElementById('btnFetchSheetRecords');
+      btn.disabled = true;
+      showToast('구글 시트에서 최근 기록을 불러오는 중...');
+      try {
+        const params = new URLSearchParams({
+          group: settings.userGroup.trim(), team: settings.userTeam.trim(),
+          part: settings.userPart.trim(), name: settings.userName.trim()
+        });
+        const requestUrl = url + (url.includes('?') ? '&' : '?') + params.toString();
+        let data = null;
+        if (window.AndroidNative && typeof window.AndroidNative.fetchFromGoogleSheet === 'function') {
+          data = JSON.parse(window.AndroidNative.fetchFromGoogleSheet(requestUrl));
+        } else {
+          const res = await fetch(requestUrl, { method: 'GET' });
+          data = await res.json();
+        }
+        const list = Array.isArray(data) ? data : (data && Array.isArray(data.records) ? data.records : []);
+        const groupedMap = new Map();
+        list.forEach(item => {
+          const d = item.date || '-';
+          if (!groupedMap.has(d)) groupedMap.set(d, { date: d, checkIn: item.checkIn || null, securityTime: item.securityTime || null, checkOut: item.checkOut || null });
+          const entry = groupedMap.get(d);
+          if (item.actionType === '출근' && !entry.checkIn) entry.checkIn = item.time || null;
+          if (item.actionType === '퇴근' && !entry.checkOut) entry.checkOut = item.time || null;
+          if ((item.actionType === '보안확인' || item.checked === 'O') && !entry.securityTime) entry.securityTime = item.time || 'O';
+        });
+        sheetRecords = Array.from(groupedMap.values());
+        const todayRow = sheetRecords.find(r => r.date === getTodayStr());
+        if (todayRow) {
+          if (todayRow.checkIn) sessionToday.checkIn = todayRow.checkIn;
+          if (todayRow.checkOut) sessionToday.checkOut = todayRow.checkOut;
+          if (todayRow.securityTime) { sessionToday.securityTime = todayRow.securityTime; sessionToday.securitySynced = true; }
+        }
+        renderUI(); renderSheetRecordsList();
+        showToast('구글 시트에서 최근 기록을 불러왔습니다.');
+      } catch (err) {
+        showToast('기록을 불러오지 못했습니다. Apps Script URL 및 배포 권한을 확인해 주세요.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function handleCommuteClick(type) {
+      if (!settings.userName.trim()) {
+        showToast('먼저 설정에서 내 정보(이름)를 입력해 주세요.');
+        switchTab('settings');
+        setTimeout(() => document.getElementById('inputUserName').focus(), 200);
+        return;
+      }
+      ensureSessionDate();
+      const existingTime = type === '출근' ? sessionToday.checkIn : sessionToday.checkOut;
+      if (existingTime) {
+        pendingCommuteType = type;
+        document.getElementById('commuteModalTitle').textContent = '오늘 ' + type + ' 기록 갱신';
+        document.getElementById('commuteModalDesc').textContent = '오늘 이미 ' + type + ' 기록(' + existingTime + ')이 있습니다. 현재 시각(' + getCurrentTimeStr() + ')으로 다시 기록하고 구글 시트에 전송할까요?';
+        document.getElementById('commuteConfirmModal').classList.remove('hidden');
+        return;
+      }
+      executeCommuteRecord(type);
+    }
+
+    function closeCommuteConfirmModal() { pendingCommuteType = null; document.getElementById('commuteConfirmModal').classList.add('hidden'); }
+    function proceedPendingCommute() { const t = pendingCommuteType; closeCommuteConfirmModal(); if (t) executeCommuteRecord(t); }
+
+    async function executeCommuteRecord(type) {
+      const date = getTodayStr();
+      const time = getCurrentTimeStr();
+      if (type === '출근') sessionToday.checkIn = time; else sessionToday.checkOut = time;
+      renderUI();
+      try {
+        await sendToGoogleSheet({
+          date, time,
+          group: settings.userGroup.trim(), team: settings.userTeam.trim(),
+          part: settings.userPart.trim(), name: settings.userName.trim(),
+          actionType: type, checked: '-', reportMessage: ''
+        });
+        showToast(type + ' 완료 (' + time + ') · 구글 시트에 저장되었습니다.');
+      } catch (err) {
+        showToast('구글 시트 전송 중 오류가 발생했습니다.');
+      }
+    }
+
+    function openSecurityModal() { document.getElementById('securityModal').classList.remove('hidden'); }
+    function closeSecurityModal() { document.getElementById('securityModal').classList.add('hidden'); }
+
+    async function confirmSecurityCheck() {
+      if (!settings.userName.trim()) {
+        closeSecurityModal(); showToast('먼저 설정에서 내 정보(이름)를 입력해 주세요.');
+        switchTab('settings'); setTimeout(() => document.getElementById('inputUserName').focus(), 200);
+        return;
+      }
+      const date = getTodayStr();
+      const time = getCurrentTimeStr();
+      sessionToday.securityTime = time; sessionToday.securitySynced = true;
+      closeSecurityModal(); renderUI();
+      try {
+        await sendToGoogleSheet({
+          date, time,
+          group: settings.userGroup.trim(), team: settings.userTeam.trim(),
+          part: settings.userPart.trim(), name: settings.userName.trim(),
+          actionType: '보안확인', checked: 'O',
+          reportMessage: settings.reportText.trim() || '보안 이상 없습니다.'
+        });
+        showToast('보안수칙 확인 및 구글 시트 저장 완료');
+      } catch (err) {
+        sessionToday.securitySynced = false; renderUI();
+        showToast('구글 시트 전송 중 오류가 발생했습니다.');
+      }
+    }
+
+    async function testSheetConnection() {
+      try {
+        showToast('구글 시트로 테스트 데이터를 전송 중입니다...');
+        await sendToGoogleSheet({
+          date: getTodayStr(), time: getCurrentTimeStr(),
+          group: settings.userGroup.trim() || '테스트그룹', team: settings.userTeam.trim() || '테스트팀',
+          part: settings.userPart.trim() || '테스트파트', name: settings.userName.trim() || '테스트사용자',
+          actionType: '연동 테스트', checked: 'O', reportMessage: '연동 테스트 전송입니다.'
+        });
+        showToast('연동 테스트 전송 완료! 구글 시트에서 기록을 확인해 주세요.');
+      } catch (err) {
+        showToast('연동 테스트 전송에 실패했습니다.');
+      }
+    }
+
+    function toggleTodayHoliday() {
+      const today = getTodayStr();
+      if (settings.holidays.includes(today)) {
+        settings.holidays = settings.holidays.filter(d => d !== today);
+        showToast('오늘 하루 쉬기가 해제되었습니다.');
+      } else {
+        settings.holidays.push(today);
+        showToast('오늘 하루 쉬는 중으로 설정되었습니다.');
+      }
+      saveSettings(); renderUI();
+    }
+
+    function addHoliday() {
+      const input = document.getElementById('inputHolidayDate');
+      const val = input.value;
+      if (!val) { showToast('추가할 날짜를 선택해 주세요.'); return; }
+      if (settings.holidays.includes(val)) { showToast('이미 등록된 날짜입니다.'); return; }
+      settings.holidays.push(val); input.value = '';
+      saveSettings(); renderUI(); showToast(val + '이 쉬는 날로 추가되었습니다.');
+    }
+
+    function removeHoliday(dateStr) {
+      settings.holidays = settings.holidays.filter(d => d !== dateStr);
+      saveSettings(); renderUI(); showToast(dateStr + '이 삭제되었습니다.');
+    }
+
+    function registerCompanyLocation() {
+      if (!navigator.geolocation) { showToast('이 환경에서는 위치 기능을 지원하지 않습니다.'); return; }
+      showToast('현재 위치를 불러오는 중...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          settings.companyLat = pos.coords.latitude; settings.companyLng = pos.coords.longitude; settings.lastDistance = 0;
+          saveSettings(); renderUI(); showToast('현재 위치가 회사 위치로 등록되었습니다.');
+        },
+        () => showToast('위치 정보를 가져올 수 없습니다. 위치 권한을 확인해 주세요.'),
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    function checkCurrentDistance() {
+      if (settings.companyLat === null || settings.companyLng === null) { showToast('먼저 회사 위치를 등록해 주세요.'); return; }
+      if (!navigator.geolocation) { showToast('이 환경에서는 위치 기능을 지원하지 않습니다.'); return; }
+      showToast('현재 거리를 계산하는 중...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const dist = calculateDistance(settings.companyLat, settings.companyLng, pos.coords.latitude, pos.coords.longitude);
+          settings.lastDistance = dist; saveSettings(); renderUI();
+          showToast('회사까지 거리: ' + dist + 'm (' + (dist <= settings.radius ? '반경 이내' : '반경 밖') + ')');
+        },
+        () => showToast('현재 위치를 확인할 수 없습니다.'),
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    function updatePermissionStatuses() {
+      const btnNoti = document.getElementById('btnNotiPerm');
+      if (window.AndroidNative && typeof window.AndroidNative.getNotificationStatus === 'function') {
+        btnNoti.textContent = window.AndroidNative.getNotificationStatus();
+      } else if ('Notification' in window) {
+        btnNoti.textContent = Notification.permission === 'granted' ? '허용됨' : (Notification.permission === 'denied' ? '차단됨' : '권한 요청');
+      } else {
+        btnNoti.textContent = '미지원';
+      }
+      const btnBgLoc = document.getElementById('btnBgLocPerm');
+      if (window.AndroidNative && typeof window.AndroidNative.getLocationStatus === 'function') {
+        btnBgLoc.textContent = window.AndroidNative.getLocationStatus();
+      }
+    }
+
+    function requestLocationPermission() {
+      if (window.AndroidNative && typeof window.AndroidNative.requestLocationPermission === 'function') {
+        window.AndroidNative.requestLocationPermission(); return;
+      }
+      if (!navigator.geolocation) { showToast('위치 기능을 지원하지 않는 환경입니다.'); return; }
+      navigator.geolocation.getCurrentPosition(
+        () => { updatePermissionStatuses(); showToast('위치 권한이 허용되었습니다.'); },
+        () => { updatePermissionStatuses(); showToast('위치 권한이 거부되었습니다.'); }
+      );
+    }
+
+    async function requestNotificationPermission() {
+      if (window.AndroidNative && typeof window.AndroidNative.requestNotificationPermission === 'function') {
+        window.AndroidNative.requestNotificationPermission(); return;
+      }
+      if (!('Notification' in window)) { showToast('이 브라우저에서는 웹 알림을 지원하지 않습니다.'); return; }
+      const p = await Notification.requestPermission();
+      updatePermissionStatuses();
+      showToast(p === 'granted' ? '알림 권한이 허용되었습니다.' : '알림 권한이 허용되지 않았습니다.');
+    }
+
+    function sendTestNotification() {
+      const title = '회사 보안 알림 (테스트)';
+      const body = '출근 전 보안수칙을 확인해 주세요.';
+      if (window.AndroidNative && typeof window.AndroidNative.sendTestNotification === 'function') {
+        window.AndroidNative.sendTestNotification(title, body);
+      } else if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(title, { body }); } catch (e) {}
+      }
+      showInAppBanner(title, body);
+    }
+
+    async function shareReportText() {
+      const text = settings.reportText.trim() || '보안 이상 없습니다.';
+      const orgParts = [settings.userGroup.trim(), settings.userTeam.trim(), settings.userPart.trim()].filter(Boolean);
+      const nameStr = settings.userName.trim();
+      let prefix = '';
+      if (orgParts.length > 0 && nameStr) prefix = '[' + orgParts.join('/') + ' ' + nameStr + '] ';
+      else if (orgParts.length > 0) prefix = '[' + orgParts.join('/') + '] ';
+      else if (nameStr) prefix = '[' + nameStr + '] ';
+      const shareContent = prefix + text + ' (출근: ' + (sessionToday.checkIn || '미등록') + ' / 확인시각: ' + (sessionToday.securityTime || '미확인') + ')';
+
+      if (window.AndroidNative && typeof window.AndroidNative.shareText === 'function') {
+        window.AndroidNative.shareText(shareContent); return;
+      }
+      if (navigator.share) {
+        try { await navigator.share({ title: '회사 보안 알림 보고', text: shareContent }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      fallbackCopyText(shareContent);
+    }
+
+    function fallbackCopyText(text, successMsg) {
+      const msg = successMsg || '보고 문구가 클립보드에 복사되었습니다.';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => legacyCopyText(text, msg));
+      } else {
+        legacyCopyText(text, msg);
+      }
+    }
+
+    function legacyCopyText(text, msg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+        showToast(msg);
+      } catch (e) { showToast('복사에 실패했습니다.'); }
+    }
+
+    function showToast(message) {
+      const el = document.getElementById('toast');
+      el.textContent = message; el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function showInAppBanner(title, body) {
+      document.getElementById('bannerTitle').textContent = title;
+      document.getElementById('bannerBody').textContent = body;
+      document.getElementById('inAppBanner').classList.remove('hidden');
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => document.getElementById('inAppBanner').classList.add('hidden'), 4000);
+    }
+
+    renderUI();
+  </script>
+</body>
+</html>
